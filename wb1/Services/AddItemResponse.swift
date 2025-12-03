@@ -6,3 +6,12 @@
 //
 
 import Foundation
+
+struct AddItemResponse: Codable {
+    let message: String
+    let boardId: String
+    let itemId: String
+    let content: String
+    let createdAt: String
+}
+

@@ -6,3 +6,10 @@
 //
 
 import Foundation
+
+struct CreateWhiteboardResponse: Codable {
+    let boardId: String
+    let name: String
+    let createdAt: String
+    let members: [String]?
+}

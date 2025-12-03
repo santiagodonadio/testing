@@ -9,9 +9,12 @@ import SwiftUI
 
 @main
 struct wb1App: App {
+    @StateObject var loginManager = LoginManager()
+
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
+                .environmentObject(loginManager)
         }
     }
 }

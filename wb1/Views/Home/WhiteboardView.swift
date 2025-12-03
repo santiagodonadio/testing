@@ -6,50 +6,97 @@
 //
 
 import SwiftUI
+import UIKit
 
 struct WhiteboardView: View {
-    @State private var lines: [[CGPoint]] = []
-    @State private var currentLine: [CGPoint] = []
-    
+
+    @Environment(\.dismiss) private var dismiss
+    let board: Whiteboard
+
+    @StateObject private var viewModel: WhiteboardViewModel
+    @State private var isFocused: Bool = true
+    @State private var showSettings: Bool = false
+
+    init(board: Whiteboard) {
+        self.board = board
+        _viewModel = StateObject(wrappedValue: WhiteboardViewModel(board: board))
+    }
+
     var body: some View {
         ZStack {
-            Color.white.ignoresSafeArea()
-            
-            Canvas { context, size in
-                for line in lines {
-                    var path = Path()
-                    if let first = line.first {
-                        path.move(to: first)
-                        for p in line.dropFirst() {
-                            path.addLine(to: p)
+            VStack(spacing: 0) {
+
+                //--------------------------
+                // HEADER
+                //--------------------------
+                ZStack {
+                    HStack {
+
+                        // BACK BUTTON
+                        Button { dismiss() } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.title3.weight(.semibold))
+                                .foregroundColor(.primary)
+                                .padding(10)
+                                .background(.regularMaterial)
+                                .clipShape(Circle())
+                                .shadow(radius: 1)
                         }
-                        context.stroke(path, with: .color(.black), lineWidth: 3)
+
+                        Spacer()
+
+                        // SETTINGS BUTTON
+                        Button {
+                            showSettings = true
+                        } label: {
+                            Image(systemName: "gearshape")
+                                .font(.title3)
+                                .foregroundColor(.primary)
+                                .padding(10)
+                                .background(.regularMaterial)
+                                .clipShape(Circle())
+                                .shadow(radius: 1)
+                        }
                     }
+
+                    // TITLE
+                    Text(board.name)
+                        .font(.title3.bold())
+                        .foregroundColor(.primary)
                 }
-                
-                var live = Path()
-                if let first = currentLine.first {
-                    live.move(to: first)
-                    for p in currentLine.dropFirst() {
-                        live.addLine(to: p)
-                    }
-                    context.stroke(live, with: .color(.gray), lineWidth: 3)
+                .padding(.horizontal)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
+
+                Divider()
+
+                //--------------------------
+                // TEXT EDITOR (RichTextView)
+                //--------------------------
+                RichTextView(
+                    text: $viewModel.text,
+                    isFocused: $isFocused
+                )
+                .padding(.horizontal, 10)
+                .padding(.top, 8)
+                // Detect when the user types
+                .onChange(of: viewModel.text) {
+                    Task { await viewModel.handleTextChange() }
                 }
             }
-            .gesture(
-                DragGesture()
-                    .onChanged { value in
-                        currentLine.append(value.location)
-                    }
-                    .onEnded { value in
-                        lines.append(currentLine)
-                        currentLine = []
-                    }
-            )
+        }
+        .background(Color(.systemBackground).ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+
+        // Fetch items when this screen appears
+        .task {
+            await viewModel.loadItems()
+        }
+
+        // SETTINGS SHEET
+        .sheet(isPresented: $showSettings) {
+            WhiteboardSettingsView(board: board)
         }
     }
 }
 
-#Preview {
-    WhiteboardView()
-}

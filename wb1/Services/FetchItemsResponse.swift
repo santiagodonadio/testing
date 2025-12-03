@@ -6,3 +6,9 @@
 //
 
 import Foundation
+
+struct FetchItemsResponse: Codable {
+    let message: String
+    let boardId: String
+    let items: [WhiteboardItem]
+}

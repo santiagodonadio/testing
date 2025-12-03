@@ -6,3 +6,14 @@
 //
 
 import Foundation
+import Combine
+
+@MainActor
+class WhiteboardListViewModel: ObservableObject {
+    
+    @Published var boards: [Whiteboard] = []
+    
+    func loadBoards() async {
+        boards = await WhiteboardService.shared.fetchBoards()
+    }
+}
